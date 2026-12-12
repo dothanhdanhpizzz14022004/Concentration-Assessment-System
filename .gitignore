@@ -1,0 +1,58 @@
+
+# =========================
+# Images
+# =========================
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.webp
+*.gif
+*.svg
+
+# =========================
+# Videos
+# =========================
+*.mp4
+*.avi
+*.mov
+*.MOV
+*.mkv
+*.wmv
+*.flv
+*.webm
+*.m4v
+
+# =========================
+# Dataset and annotation
+# =========================
+Frames/Raw/
+Label/Export/
+Label/batches/
+Label/batches_r2/
+
+# =========================
+# Model outputs
+# =========================
+Models/YOLO11s_final/
+Models/video_test/
+runs/
+
+# =========================
+# Detection and tracking outputs
+# =========================
+Output/
+inference_out/
+
+# =========================
+# Compressed files
+# =========================
+*.zip
+*.rar
+*.7z
+
+# =========================
+# Python cache
+# =========================
+__pycache__/
+*.pyc

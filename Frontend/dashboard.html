@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đánh giá tập trung</title>
+<style>
+:root{--focus:#2e9e44;--head_down:#f28c00;--phone:#d93636;--look_away:#2f86d6}
+body{font-family:Segoe UI,system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
+main{max-width:1100px;margin:auto;padding:20px 16px}
+h1{font-size:22px;margin:0 0 4px}#status{color:#666;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card,section{background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px #0002}
+.card b{display:block;font-size:30px}section{margin-top:14px;overflow-x:auto}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:#e6e7ea;min-width:180px}
+.legend span{margin-right:16px;white-space:nowrap}.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #eee}
+.warn{color:#a05a00}
+</style></head><body><main>
+<h1>Đánh giá mức độ tập trung</h1><div id="status">Đang kết nối…</div>
+<div class="cards">
+ <div class="card">Sinh viên nhận diện được<b id="n">–</b></div>
+ <div class="card">Thời lượng buổi<b id="dur">–</b></div>
+ <div class="card">Tỉ lệ tập trung trung bình<b id="avg">–</b></div>
+</div>
+<section><h3>Phân bố hành vi cả lớp</h3><div class="bar" id="cls"></div><p class="legend" id="legend"></p></section>
+<section><h3>Sinh viên</h3><table><thead><tr><th>Sinh viên</th><th>Ghế</th><th>Tập trung</th><th style="width:40%">Phân bố</th><th>Quan sát</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section><h3>Chưa đủ dữ liệu</h3><div id="lack">–</div></section>
+</main>
+<script>
+const B={focus:"Tập trung",head_down:"Cúi/gục đầu",phone:"Dùng điện thoại",look_away:"Nhìn chỗ khác"};
+const $=id=>document.getElementById(id);
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function bar(get){const total=Object.keys(B).reduce((a,k)=>a+get(k),0);
+ return Object.keys(B).map(k=>total?`<div title="${B[k]}: ${mmss(get(k))}" style="width:${100*get(k)/total}%;background:var(--${k})"></div>`:"").join("")}
+$("legend").innerHTML=Object.keys(B).map(k=>`<span><i style="background:var(--${k})"></i>${B[k]}</span>`).join("");
+function render(d){
+ $("status").textContent=`Buổi ${d.session.id}: ${d.session.name} · ${d.session.status==="running"?"đang chạy":"đã kết thúc"}`;
+ $("n").textContent=d.recognized; $("dur").textContent=mmss(d.session.duration);
+ $("avg").textContent=d.avg_focus==null?"–":d.avg_focus.toFixed(1)+"%";
+ $("cls").innerHTML=bar(k=>d.behavior_seconds[k]);
+ const name=s=>esc(s.name||("Chưa rõ ("+s.seat+")"));
+ $("rows").innerHTML=d.students.map(s=>`<tr><td>${name(s)}</td><td>${esc(s.seat)}</td>
+  <td>${s.enough&&s.focus_pct!=null?s.focus_pct.toFixed(1)+"%":'<span class="warn">chưa đủ</span>'}</td>
+  <td><div class="bar">${bar(k=>s[k+"_s"])}</div></td>
+  <td>${mmss(s.seen_s)} (${d.session.duration?Math.round(100*s.seen_s/d.session.duration):0}%)</td></tr>`).join("");
+ const lack=d.students.filter(s=>!s.enough);
+ $("lack").innerHTML=lack.length?lack.map(name).join(", "):"Không có";
+}
+function connect(){const ws=new WebSocket(`ws://${location.host}/ws`);
+ ws.onopen=()=>$("status").textContent="Đã kết nối, chờ dữ liệu…";
+ ws.onmessage=e=>render(JSON.parse(e.data));
+ ws.onclose=()=>{$("status").textContent="Mất kết nối, đang thử lại…";setTimeout(connect,2000)}}
+connect();
+</script></body></html>

@@ -1,0 +1,5 @@
+path: D:\DOANCHUYENNGANH\Master\Dataset\new
+train: images/train
+val: images/val
+test: images/test
+names: {0: focus, 1: head_down, 2: phone, 3: look_away, 4: standing}
