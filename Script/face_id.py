@@ -31,6 +31,8 @@ def build_gallery(folder):
         raise SystemExit(f"Khong co video .mp4 trong {folder}")
     app = make_app(640)
     names, sources, vectors = [], [], []
+    crop_dir = ROOT / "face_db" / "crops"
+    crop_dir.mkdir(parents=True, exist_ok=True)
     for n, video in enumerate(videos, 1):
         cap = cv2.VideoCapture(str(video))
         fps = cap.get(cv2.CAP_PROP_FPS) or 30
@@ -43,24 +45,31 @@ def build_gallery(folder):
                     frame = cv2.resize(frame, None, fx=scale, fy=scale)
                     faces = app.get(frame)
                     if faces:             # mat lon nhat: bo nguoi o phia sau
-                        f = max(faces, key=lambda f: (f.bbox[2] - f.bbox[0]) * (f.bbox[3] - f.bbox[1]))
-                        found.append(f.normed_embedding)
+                        f = max(faces, key=lambda face: (face.bbox[2] - face.bbox[0]) * (face.bbox[3] - face.bbox[1]))
+                        x1, y1, x2, y2 = (max(0, int(v)) for v in f.bbox)
+                        x2, y2 = min(frame.shape[1], x2), min(frame.shape[0], y2)
+                        crop = frame[y1:y2, x1:x2]
+                        if crop.size:
+                            found.append((f.normed_embedding, (x2 - x1) * (y2 - y1), crop.copy()))
             i += 1
         cap.release()
         if not found:
             raise SystemExit(f"Khong thay mat nao trong {video.name}")
-        v = np.mean(found, axis=0)
+        v = np.mean([item[0] for item in found], axis=0)
         names.append(f"S{n:02d}")
         sources.append(video.stem)
         vectors.append(v / np.linalg.norm(v))
+        crop = max(found, key=lambda item: item[1])[2]
+        cv2.imwrite(str(crop_dir / f"S{n:02d}.jpg"), crop)
         print(f"  S{n:02d} = {video.stem}: {len(found)} mat")
     return names, sources, np.array(vectors)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--obs", required=True)
-    ap.add_argument("--video", required=True)
+    ap.add_argument("--obs")
+    ap.add_argument("--video")
+    ap.add_argument("--crops-only", action="store_true", help="chi tao anh crop khuon mat tu cac video dang ky")
     ap.add_argument("--every", type=float, default=5.0, help="lay mot khung moi N giay")
     ap.add_argument("--threshold", type=float, default=0.40)
     ap.add_argument("--margin", type=float, default=0.05)
@@ -70,6 +79,11 @@ def main():
     names, sources, gallery = build_gallery(ROOT / "Data" / "scan")
     (ROOT / "face_db").mkdir(exist_ok=True)
     np.savez(ROOT / "face_db" / "gallery.npz", names=names, sources=sources, vectors=gallery)
+    if args.crops_only:
+        print("Da tao anh crop khuon mat.")
+        return
+    if not args.obs or not args.video:
+        raise SystemExit("--obs va --video bat buoc khi khong dung --crops-only")
     cross = gallery @ gallery.T - 2 * np.eye(len(names))
     print(f"Do giong lon nhat giua hai nguoi khac nhau trong thu vien: {cross.max():.2f}\n")
 

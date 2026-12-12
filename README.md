@@ -1,276 +1,278 @@
-# Concentration Assessment System
+# Hệ thống đánh giá mức độ tập trung của người học
 
-An AI-powered classroom monitoring system designed to analyze student behavior and assess concentration levels using computer vision techniques.
+Hệ thống sử dụng camera/video để phát hiện hành vi của người học, nhận diện khuôn mặt, lưu hồ sơ theo từng buổi và hiển thị kết quả trên dashboard thời gian thực.
 
-## 1. Project Overview
+## Tính năng
 
-The **Concentration Assessment System** aims to support classroom monitoring by detecting and analyzing student behaviors through camera streams.
+- Phát hiện 5 hành vi: `focus`, `head_down`, `phone`, `look_away`, `standing`.
+- Theo dõi người bằng YOLO + ByteTrack và gán quan sát theo vị trí ghế.
+- Nhận diện khuôn mặt bằng InsightFace/ArcFace embedding.
+- Đăng ký khuôn mặt từ nhiều ảnh.
+- Điểm danh qua cửa bằng ảnh khuôn mặt.
+- Lưu hành vi theo thời gian vào SQLite.
+- Tính tỉ lệ tập trung, số lần và tổng thời gian mất tập trung.
+- Hiển thị video tracking, ảnh khuôn mặt, phân bố hành vi và biểu đồ đường theo thời gian.
+- Cập nhật dashboard qua WebSocket.
 
-The system uses computer vision and deep learning models to identify behaviors that may indicate whether a student is focused or distracted. The collected information can then be processed to generate concentration statistics and visualized through a monitoring dashboard.
+## Công nghệ
 
-The project is designed with a multi-room architecture, allowing the system to monitor multiple classrooms independently.
+- Python 3.10 trở lên
+- YOLO/Ultralytics
+- OpenCV
+- InsightFace
+- FastAPI, Uvicorn, Pydantic
+- SQLite
+- HTML/CSS/JavaScript
+- FFmpeg để chuyển video sang H.264
 
-## 2. Main Features
-
-- **Student Behavior Detection:** Detects student behaviors from video streams.
-- **Face Identification:** Supports identifying students through facial recognition.
-- **Behavior Tracking:** Tracks detected students across video frames.
-- **Concentration Assessment:** Analyzes behavioral data to estimate student concentration.
-- **Multi-room Monitoring:** Supports monitoring multiple classrooms.
-- **Dashboard Visualization:** Displays monitoring information and concentration statistics.
-
-## 3. Supported Behavior Classes
-
-| Class ID | Behavior | Description |
-|---|---|---|
-| 0 | Focus | Student appears to be paying attention. |
-| 1 | Head Down | Student is looking down or putting their head down. |
-| 2 | Phone Usage | Student is using a mobile phone. |
-| 3 | Look Away | Student is looking away from the learning area. |
-| 4 | Standing | Student is standing instead of sitting. |
-
-## 4. System Architecture
-
-The proposed system follows this processing pipeline:
+## Cấu trúc thư mục
 
 ```text
-Classroom Camera
-       |
-       v
-Video Stream Input
-       |
-       v
-Student Behavior Detection
-          (YOLO)
-       |
-       v
-Face Identification
-       |
-       v
-Student Tracking
-       |
-       v
-Backend / API
-       |
-       v
-Database
-       |
-       v
-Concentration Assessment
-       |
-       v
-Monitoring Dashboard
+Master/
+├── Backend/
+│   ├── server.py          # API, SQLite, WebSocket, Face ID, điểm danh
+│   └── replay.py          # Gửi kết quả video vào backend
+├── Frontend/
+│   └── dashboard.html     # Giao diện dashboard
+├── Script/
+│   ├── run_video_tracking.py  # Detection + tracking + video output
+│   ├── seat_tracks.py         # Gán detection theo ghế
+│   └── face_id.py             # Enrollment và nhận diện khuôn mặt
+├── Models/
+│   └── new_11s.pt         # Model hành vi đã fine-tune
+├── Data/
+│   └── scan/              # Video đăng ký khuôn mặt ban đầu
+├── face_db/
+│   ├── gallery.npz        # Embedding khuôn mặt
+│   └── crops/             # Ảnh crop hiển thị trên dashboard
+├── inference_out/         # Video/CSV sinh ra khi xử lý
+├── students.csv           # Danh sách mã sinh viên và họ tên
+└── focus.db               # Dữ liệu runtime
 ```
 
-Each classroom can be associated with a camera and a room identifier. The backend processes incoming behavioral events and stores relevant information for further analysis.
+## Cài đặt
 
-## 5. Technology Stack
-
-The following technologies are considered for the project:
-
-| Component | Technology |
-|---|---|
-| Programming Language | Python |
-| Object Detection | YOLO |
-| Computer Vision | OpenCV |
-| Face Recognition | InsightFace |
-| Object Tracking | ByteTrack / BoT-SORT |
-| Backend | FastAPI |
-| Database | PostgreSQL / SQLite |
-| Dashboard | Streamlit / React |
-| Video Input | RTSP / OpenCV / FFmpeg |
-
-*Note: This table describes the intended technology stack. The actual implementation may vary depending on the development stage.*
-
-## 6. Installation
-
-### 6.1. Prerequisites
-
-Before running the project, make sure the following software is installed:
-
-- Python 3.10 or later (use the version supported by the project's dependencies).
-- Git.
-- pip.
-- A code editor such as Visual Studio Code.
-- NVIDIA GPU and CUDA (optional, recommended for accelerated model inference).
-
-### 6.2. Clone the Repository
-
-```bash
-git clone https://github.com/dothanhdanhpizzz14022004/Concentration-Assessment-System.git
-```
-
-Navigate to the project directory:
-
-```bash
-cd Concentration-Assessment-System
-```
-
-### 6.3. Create a Virtual Environment
-
-```bash
-python -m venv venv
-```
-
-Activate the virtual environment.
-
-**Windows PowerShell:**
+Mở terminal tại thư mục repo:
 
 ```powershell
-.\venv\Scripts\Activate.ps1
+cd D:\DOANCHUYENNGANH\Master
 ```
 
-**Windows CMD:**
+Tạo môi trường ảo:
 
-```cmd
-venv\Scripts\activate.bat
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
-### 6.4. Install Dependencies
+Cài thư viện:
 
-If the repository contains a `requirements.txt` file, install the required packages:
-
-```bash
-pip install -r requirements.txt
+```powershell
+python -m pip install --upgrade pip
+python -m pip install fastapi uvicorn python-multipart opencv-python numpy insightface ultralytics torch pydantic
 ```
 
-Otherwise, install the dependencies according to the project's implementation.
+Kiểm tra FFmpeg:
 
-## 7. Usage
+```powershell
+ffmpeg -version
+```
 
-The general workflow for using the system is described below.
+Nếu chưa có FFmpeg, cài đặt FFmpeg và thêm thư mục `bin` vào biến môi trường `PATH`.
 
-### Step 1: Prepare the Input
+## Chạy dashboard
 
-Prepare a video source for analysis. The system is intended to support:
+Terminal 1:
 
-- A local video file.
-- A camera connected to the computer.
-- An RTSP camera stream.
+```powershell
+python Backend\server.py
+```
 
-For an RTSP camera, configure the stream URL in the project's configuration file or environment variables.
-
-### Step 2: Prepare the AI Models
-
-Make sure the required model weights are available in the expected model directory.
-
-For example:
+Mở trình duyệt:
 
 ```text
-Models/
-├── behavior_detection.pt
-└── face_recognition/
+http://127.0.0.1:8000
 ```
 
-The actual model filenames and directory structure should match the implementation.
+Backend tạo `focus.db` và các bảng dữ liệu nếu chưa tồn tại.
 
-### Step 3: Configure the System
+## Xử lý video
 
-Configure the necessary settings, such as:
+Chạy tracking trên video:
 
-- Camera source or RTSP URL.
-- Room ID and camera ID.
-- Model weight paths.
-- Database connection.
-- Backend and dashboard settings.
-
-Do not upload passwords, API keys, or other sensitive credentials to GitHub. Use environment variables or a local `.env` file instead.
-
-### Step 4: Run the Application
-
-Start the system using the entry point provided by the repository.
-
-For example, if the project uses a Python entry script:
-
-```bash
-python main.py
+```powershell
+python Script\run_video_tracking.py --video "D:\DOANCHUYENNGANH\Master\Data\ClassData.mp4" --fps 5 --conf 0.3
 ```
 
-If the project separates its components, start the corresponding services individually:
+Các tham số thường dùng:
 
-1. Start the behavior detection and tracking module.
-2. Start the backend API.
-3. Start the dashboard.
-
-Example for a FastAPI backend:
-
-```bash
-uvicorn main:app --reload
+```text
+--fps          Số khung xử lý mỗi giây
+--conf         Ngưỡng confidence
+--imgsz        Kích thước ảnh đầu vào model
+--max-seconds  Chỉ xử lý N giây đầu; 0 là toàn bộ video
+--hd-seconds   Thời gian tối thiểu để xác nhận cúi đầu
+--hd-gap       Khoảng gián đoạn cho phép trong một đoạn cúi đầu
+--no-video     Chỉ xuất CSV, không tạo video
 ```
 
-Example for a Streamlit dashboard:
+Kết quả được lưu trong `inference_out/`:
 
-```bash
-streamlit run dashboard.py
+- `*_tracking.mp4`: video đã vẽ box và H.264.
+- `*_observations.csv`: quan sát từng khung.
+- `*_head_down_events.csv`: các đoạn cúi đầu đã xác nhận.
+
+## Gán vị trí ghế
+
+```powershell
+python Script\seat_tracks.py --obs inference_out\ClassData_observations.csv --video Data\ClassData.mp4
 ```
 
-*The commands above are examples. Use the actual entry-point filenames and commands provided by the project.*
+Kết quả:
 
-### Step 5: Monitor Student Behaviors
+- `*_seats_summary.csv`
+- `*_seats_segments.csv`
+- `*_seats.jpg`
 
-Once the application is running:
+## Đăng ký khuôn mặt
 
-1. Connect the camera or provide a video source.
-2. Select or configure the classroom.
-3. Start video processing.
-4. Observe the detected student behaviors.
-5. Review the collected data and concentration statistics on the dashboard.
+### Cách 1: Qua dashboard
 
-## 8. Project Development Plan
+1. Mở dashboard.
+2. Chọn **Đăng ký khuôn mặt**.
+3. Nhập mã sinh viên và họ tên.
+4. Chọn ít nhất 2 ảnh rõ mặt, khác góc hoặc ánh sáng.
+5. Nhấn **Đăng ký**.
 
-The project is organized into two development stages.
+### Cách 2: Từ video đăng ký
 
-### Semester 1: Core System Development
+Đặt video của từng sinh viên trong `Data\scan\`, sau đó chạy:
 
-- Research and define system requirements.
-- Collect and prepare the student behavior dataset.
-- Annotate and organize training data.
-- Train and evaluate the YOLO-based behavior detection model.
-- Integrate face identification and student tracking.
-- Develop the backend and database.
-- Implement the initial monitoring dashboard.
-- Integrate the main system components.
+```powershell
+python Script\face_id.py --crops-only
+```
 
-### Semester 2: System Improvement and Edge Computing Study
+Lệnh này tạo `face_db/gallery.npz` và ảnh crop trong `face_db/crops/`.
 
-- Improve behavior detection accuracy.
-- Evaluate system performance under different conditions.
-- Optimize video processing and inference performance.
-- Study the feasibility of deploying the system on edge devices.
-- Evaluate processing speed, latency, and resource consumption.
-- Complete system testing and documentation.
+Để gán danh tính cho video lớp:
 
-## 9. Project Scope
+```powershell
+python Script\face_id.py --obs inference_out\ClassData_observations.csv --video Data\ClassData.mp4
+```
 
-The project focuses on developing a computer vision-based student behavior monitoring and concentration assessment system.
+Kết quả là `inference_out/ClassData_identity.csv`.
 
-The main scope includes:
+## Replay dữ liệu lên dashboard
 
-- Video-based student behavior detection.
-- Student identification and tracking.
-- Behavioral data storage and analysis.
-- Classroom-level monitoring.
-- Concentration assessment and visualization.
-- Preliminary research on edge computing deployment.
+Terminal 2, khi backend đang chạy:
 
-The edge computing stage focuses on feasibility evaluation and performance analysis rather than assuming a fully deployed hardware system.
+```powershell
+python Backend\replay.py --obs inference_out\ClassData_observations.csv --speed 10
+```
 
-## 10. Project Information
+Tham số:
 
-| Item | Description |
-|---|---|
-| Project Name | Concentration Assessment System |
-| Project Type | Computer Vision / Artificial Intelligence |
-| Team Size | 1 |
-| Development Approach | Individual Project |
-| Main Domain | AI-powered Classroom Monitoring |
+```text
+--speed 0    Gửi dữ liệu nhanh nhất
+--speed 10   Replay nhanh gấp 10 lần
+--name       Tên buổi học
+--url        URL backend
+```
 
-## 11. Author
+`replay.py` tự tìm video `ClassData_tracking.mp4` tương ứng và hiển thị trên dashboard.
 
-**Developed by:** `dothanhdanhpizzz14022004`
+## Điểm danh qua cửa
 
-GitHub: [https://github.com/dothanhdanhpizzz14022004](https://github.com/dothanhdanhpizzz14022004)
+1. Mở dashboard.
+2. Chọn **Điểm danh qua cửa**.
+3. Tải ảnh khuôn mặt người học.
+4. Hệ thống đối chiếu embedding và ghi lần điểm danh đầu tiên cho buổi hiện tại.
 
-## 12. License
+Điểm danh chỉ được xác nhận khi:
 
-This project is developed for academic and research purposes.
+- Độ tương đồng tối thiểu là `0.40`.
+- Khoảng cách với người thứ hai tối thiểu là `0.05`.
+
+## Công thức đánh giá
+
+Tỉ lệ tập trung của một sinh viên:
+
+```text
+Tỉ lệ tập trung =
+thời gian focus / tổng thời gian được quan sát × 100%
+```
+
+Một sinh viên được coi là đủ dữ liệu khi thời gian quan sát đạt ít nhất 50% thời lượng buổi.
+
+Hành vi `head_down` chỉ được xác nhận khi kéo dài ít nhất 2 giây. Hành vi ngắn hơn được xem là `focus` để giảm nhiễu.
+
+## API chính
+
+| Method | Endpoint | Chức năng |
+|---|---|---|
+| `GET` | `/` | Dashboard |
+| `GET` | `/api/students` | Danh sách sinh viên |
+| `POST` | `/api/students` | Đăng ký khuôn mặt |
+| `POST` | `/api/attendance/door` | Điểm danh qua cửa |
+| `GET` | `/api/sessions/{sid}/attendance` | Danh sách điểm danh |
+| `POST` | `/api/sessions` | Tạo buổi học |
+| `POST` | `/api/sessions/{sid}/packets` | Gửi quan sát hành vi |
+| `GET` | `/api/sessions/{sid}` | Lấy tổng hợp buổi học |
+| `GET` | `/api/sessions/{sid}/students/{key}` | Chi tiết sinh viên |
+| `GET` | `/api/sessions/{sid}/video` | Lấy video tracking |
+| `WebSocket` | `/ws` | Cập nhật dashboard realtime |
+
+## Dữ liệu không nên commit
+
+Các file sau được sinh ra trong quá trình chạy hoặc chứa dữ liệu cá nhân:
+
+```text
+focus.db
+face_db/crops/
+inference_out/
+Output/
+runs/
+Frames/
+*.mp4
+*.jpg
+*.png
+*.pt
+*.zip
+__pycache__/
+```
+
+Không commit dữ liệu khuôn mặt thật hoặc video sinh viên nếu chưa được cấp phép.
+
+## Giới hạn
+
+- Face ID giảm độ chính xác khi khuôn mặt xa camera, nghiêng, che khuất hoặc ánh sáng yếu.
+- `track_id` có thể đổi khi người bị che khuất; hệ thống sử dụng vị trí ghế và Face ID để giảm ảnh hưởng.
+- Dashboard hiện phù hợp cho một camera/phòng trong phạm vi học kỳ 1.
+- Chỉ số tập trung dựa trên camera và hành vi quan sát được, không đại diện đầy đủ cho mức tập trung tâm lý.
+- Model cần được đánh giá lại trên dữ liệu thực tế của từng phòng.
+
+## Khắc phục sự cố
+
+### Video không hiển thị
+
+- Kiểm tra file `inference_out/<ten_video>_tracking.mp4`.
+- Đảm bảo video dùng codec H.264.
+- Nhấn `Ctrl + F5` để xóa cache trình duyệt.
+
+### Không nhận diện được khuôn mặt
+
+- Chọn ảnh rõ mặt, đủ sáng.
+- Không dùng ảnh quá nhỏ hoặc bị che mắt/mũi/mồm.
+- Chọn ít nhất 2 ảnh với góc chụp khác nhau.
+
+### Backend không khởi động
+
+```powershell
+python -m pip install fastapi uvicorn python-multipart opencv-python numpy insightface
+```
+
+Kiểm tra port 8000:
+
+```powershell
+netstat -ano | findstr :8000
+```

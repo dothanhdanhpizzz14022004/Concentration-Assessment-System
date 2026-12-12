@@ -68,7 +68,9 @@ def main():
     ap.add_argument("--name", default="ClassData")
     args = ap.parse_args()
 
-    sid = post(f"{args.url}/api/sessions", {"name": args.name})["session_id"]
+    source = Path(args.obs)
+    video_name = source.with_name(source.stem.replace("_observations", "") + "_tracking.mp4").name
+    sid = post(f"{args.url}/api/sessions", {"name": args.name, "video_name": video_name})["session_id"]
     print("Session", sid)
     for n, packet in enumerate(build_packets(args.obs), 1):
         post(f"{args.url}/api/sessions/{sid}/packets", packet)

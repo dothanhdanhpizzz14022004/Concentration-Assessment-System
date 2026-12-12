@@ -15,6 +15,7 @@ import time
 import shutil
 import tempfile
 import argparse
+import subprocess
 import cv2
 import torch
 from ultralytics import YOLO
@@ -176,6 +177,14 @@ def main():
     if vw is not None:
         vw.release()
         shutil.move(tmp_video, out_video)
+        browser_video = os.path.join(tempfile.gettempdir(), "tracking_browser_tmp.mp4")
+        subprocess.run([
+            "ffmpeg", "-y", "-i", out_video,
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            "-an", browser_video,
+        ], check=True)
+        os.replace(browser_video, out_video)
 
     with open(out_ev, "w", newline="", encoding="utf-8-sig") as f:
         w2 = csv.writer(f)

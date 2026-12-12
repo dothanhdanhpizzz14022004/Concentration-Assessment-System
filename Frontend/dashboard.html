@@ -1,53 +1,291 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đánh giá tập trung</title>
 <style>
 :root{--focus:#2e9e44;--head_down:#f28c00;--phone:#d93636;--look_away:#2f86d6}
-body{font-family:Segoe UI,system-ui,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
-main{max-width:1100px;margin:auto;padding:20px 16px}
-h1{font-size:22px;margin:0 0 4px}#status{color:#666;margin-bottom:16px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.card,section{background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px #0002}
-.card b{display:block;font-size:30px}section{margin-top:14px;overflow-x:auto}
-.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:#e6e7ea;min-width:180px}
+*{box-sizing:border-box}
+body{font-family:Segoe UI,system-ui,sans-serif;margin:0;background:#f3f5f7;color:#1d2430}
+main{max-width:1280px;margin:auto;padding:20px 16px}
+h1{font-size:24px;margin:0 0 4px}h2,h3{margin-top:0}
+#status{color:#64748b;margin-bottom:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(420px,.65fr);gap:16px}
+.panel,.card,section{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0002}
+.video-wrap{aspect-ratio:16/9;background:#111;border-radius:10px;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain}
+.video-empty{height:100%;display:grid;place-items:center;color:#94a3b8;text-align:center;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.card b{display:block;font-size:28px;margin-top:5px}
+.bar{display:flex;height:16px;border-radius:5px;overflow:hidden;background:#e6e7ea;min-width:180px}
 .legend span{margin-right:16px;white-space:nowrap}.legend i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #eee}
-.warn{color:#a05a00}
-</style></head><body><main>
-<h1>Đánh giá mức độ tập trung</h1><div id="status">Đang kết nối…</div>
-<div class="cards">
- <div class="card">Sinh viên nhận diện được<b id="n">–</b></div>
- <div class="card">Thời lượng buổi<b id="dur">–</b></div>
- <div class="card">Tỉ lệ tập trung trung bình<b id="avg">–</b></div>
+section{margin-top:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e8edf2}
+tbody tr{cursor:pointer;transition:.15s}tbody tr:hover{background:#f8fafc}
+.student{display:flex;align-items:center;gap:10px;min-width:150px}
+.avatar{width:52px;height:52px;border-radius:8px;object-fit:cover;background:#e2e8f0;border:1px solid #cbd5e1}
+.avatar-fallback{display:grid;place-items:center;font-weight:700;color:#475569}
+.warn{color:#a05a00}.good{color:#18783a}.bad{color:#b42318}
+.hint{color:#64748b;font-size:13px}
+.toolbar{display:flex;gap:10px;justify-content:flex-end;margin:-4px 0 14px}
+.btn{border:0;border-radius:8px;padding:9px 13px;background:#2563eb;color:#fff;cursor:pointer;font-weight:600}
+.btn.secondary{background:#e2e8f0;color:#334155}
+.attendance-panel{margin-top:14px}
+.attendance-list{display:flex;flex-wrap:wrap;gap:8px}
+.attendance-item{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:7px 10px;border-radius:999px;font-size:13px}
+.form-grid{display:grid;gap:12px}.form-grid label{display:grid;gap:6px;font-weight:600}
+.form-grid input{padding:10px;border:1px solid #cbd5e1;border-radius:8px}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.result{padding:10px;border-radius:8px;background:#f8fafc;margin-top:12px}
+.chart-wrap{overflow-x:auto;margin-top:12px}.behavior-chart{min-width:650px;width:100%;height:280px}
+.chart-axis{stroke:#cbd5e1;stroke-width:1}.chart-line{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.chart-label{font-size:12px;fill:#475569}.chart-dot{stroke:#fff;stroke-width:2}
+dialog{width:min(760px,calc(100% - 24px));border:0;border-radius:14px;padding:0;box-shadow:0 24px 80px #0007}
+dialog::backdrop{background:#0f172a99}
+.modal-head{display:flex;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid #e2e8f0}
+.modal-head h2{margin:0}.close{border:0;background:#e2e8f0;border-radius:8px;padding:7px 11px;cursor:pointer;font-size:18px}
+.modal-body{padding:20px}
+.profile{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.profile img{width:92px;height:92px;border-radius:12px;object-fit:cover;background:#e2e8f0}
+.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.metric{background:#f8fafc;border-radius:9px;padding:12px}.metric strong{display:block;font-size:22px;margin-top:4px}
+.detail-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.detail-item{display:flex;justify-content:space-between;padding:9px;border-radius:8px;background:#f8fafc}
+.formula{background:#eff6ff;color:#1e40af;border-radius:8px;padding:10px;margin-top:14px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.cards,.metric-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.cards,.metric-grid,.detail-list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Đánh giá mức độ tập trung</h1>
+<div id="status">Đang kết nối…</div>
+<div class="toolbar">
+  <button class="btn secondary" id="openRegister">Đăng ký khuôn mặt</button>
+  <button class="btn" id="openAttendance">Điểm danh qua cửa</button>
 </div>
-<section><h3>Phân bố hành vi cả lớp</h3><div class="bar" id="cls"></div><p class="legend" id="legend"></p></section>
-<section><h3>Sinh viên</h3><table><thead><tr><th>Sinh viên</th><th>Ghế</th><th>Tập trung</th><th style="width:40%">Phân bố</th><th>Quan sát</th></tr></thead><tbody id="rows"></tbody></table></section>
+<div class="layout">
+  <section class="panel">
+    <h2>Video đang xử lý</h2>
+    <div class="video-wrap" id="videoWrap">
+      <div class="video-empty">Chờ dữ liệu replay…</div>
+    </div>
+  </section>
+  <div>
+    <div class="cards">
+      <div class="card">Sinh viên nhận diện được<b id="n">–</b></div>
+      <div class="card">Thời lượng buổi<b id="dur">–</b></div>
+      <div class="card">Tỉ lệ tập trung trung bình<b id="avg">–</b></div>
+    </div>
+    <section>
+      <h3>Phân bố hành vi cả lớp</h3>
+      <div class="bar" id="cls"></div>
+      <p class="legend" id="legend"></p>
+    </section>
+  </div>
+</div>
+<section>
+  <h2>Sinh viên</h2>
+  <p class="hint">Nhấn vào một sinh viên để xem số lần mất tập trung và tổng thời gian theo từng hành vi.</p>
+  <table>
+    <thead><tr><th>Sinh viên</th><th>Ghế</th><th>Tập trung</th><th style="width:35%">Phân bố</th><th>Quan sát</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</section>
 <section><h3>Chưa đủ dữ liệu</h3><div id="lack">–</div></section>
+<section class="attendance-panel"><h3>Điểm danh qua cửa</h3><div class="attendance-list" id="attendanceList">Chưa có dữ liệu.</div></section>
 </main>
+
+<dialog id="detailDialog">
+  <div class="modal-head">
+    <h2 id="detailTitle">Chi tiết sinh viên</h2>
+    <button class="close" id="closeDialog" aria-label="Đóng">×</button>
+  </div>
+  <div class="modal-body" id="detailBody">Đang tải…</div>
+</dialog>
+
+<dialog id="registerDialog">
+  <div class="modal-head"><h2>Đăng ký khuôn mặt</h2><button class="close" data-close="registerDialog">×</button></div>
+  <div class="modal-body">
+    <form id="registerForm" class="form-grid">
+      <label>Mã sinh viên<input name="person_id" required pattern="[A-Za-z0-9_-]+" placeholder="S08"></label>
+      <label>Họ và tên<input name="name" required placeholder="Sinh viên 8"></label>
+      <label>Ảnh khuôn mặt (chọn ít nhất 2 ảnh)<input name="images" type="file" accept="image/*" multiple required></label>
+      <div class="hint">Nên chọn ảnh rõ mặt, khác góc và ánh sáng để tăng độ chính xác.</div>
+      <div class="form-actions"><button type="button" class="btn secondary" data-close="registerDialog">Hủy</button><button class="btn" type="submit">Đăng ký</button></div>
+    </form>
+    <div id="registerResult" class="result" style="display:none"></div>
+  </div>
+</dialog>
+
+<dialog id="attendanceDialog">
+  <div class="modal-head"><h2>Điểm danh qua cửa</h2><button class="close" data-close="attendanceDialog">×</button></div>
+  <div class="modal-body">
+    <form id="attendanceForm" class="form-grid">
+      <input type="hidden" name="session_id" id="attendanceSession">
+      <label>Ảnh chụp khuôn mặt tại cửa<input name="image" type="file" accept="image/*" required></label>
+      <div class="form-actions"><button type="button" class="btn secondary" data-close="attendanceDialog">Hủy</button><button class="btn" type="submit">Xác nhận điểm danh</button></div>
+    </form>
+    <div id="attendanceResult" class="result" style="display:none"></div>
+  </div>
+</dialog>
+
 <script>
 const B={focus:"Tập trung",head_down:"Cúi/gục đầu",phone:"Dùng điện thoại",look_away:"Nhìn chỗ khác"};
 const $=id=>document.getElementById(id);
 const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function bar(get){const total=Object.keys(B).reduce((a,k)=>a+get(k),0);
- return Object.keys(B).map(k=>total?`<div title="${B[k]}: ${mmss(get(k))}" style="width:${100*get(k)/total}%;background:var(--${k})"></div>`:"").join("")}
-$("legend").innerHTML=Object.keys(B).map(k=>`<span><i style="background:var(--${k})"></i>${B[k]}</span>`).join("");
-function render(d){
- $("status").textContent=`Buổi ${d.session.id}: ${d.session.name} · ${d.session.status==="running"?"đang chạy":"đã kết thúc"}`;
- $("n").textContent=d.recognized; $("dur").textContent=mmss(d.session.duration);
- $("avg").textContent=d.avg_focus==null?"–":d.avg_focus.toFixed(1)+"%";
- $("cls").innerHTML=bar(k=>d.behavior_seconds[k]);
- const name=s=>esc(s.name||("Chưa rõ ("+s.seat+")"));
- $("rows").innerHTML=d.students.map(s=>`<tr><td>${name(s)}</td><td>${esc(s.seat)}</td>
-  <td>${s.enough&&s.focus_pct!=null?s.focus_pct.toFixed(1)+"%":'<span class="warn">chưa đủ</span>'}</td>
-  <td><div class="bar">${bar(k=>s[k+"_s"])}</div></td>
-  <td>${mmss(s.seen_s)} (${d.session.duration?Math.round(100*s.seen_s/d.session.duration):0}%)</td></tr>`).join("");
- const lack=d.students.filter(s=>!s.enough);
- $("lack").innerHTML=lack.length?lack.map(name).join(", "):"Không có";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct=v=>v==null?"–":v.toFixed(1)+"%";
+let currentVideo="";
+let currentSessionId=null;
+
+function bar(get){
+  const total=Object.keys(B).reduce((a,k)=>a+get(k),0);
+  return Object.keys(B).map(k=>total?`<div title="${B[k]}: ${mmss(get(k))}" style="width:${100*get(k)/total}%;background:var(--${k})"></div>`:"").join("");
 }
-function connect(){const ws=new WebSocket(`ws://${location.host}/ws`);
- ws.onopen=()=>$("status").textContent="Đã kết nối, chờ dữ liệu…";
- ws.onmessage=e=>render(JSON.parse(e.data));
- ws.onclose=()=>{$("status").textContent="Mất kết nối, đang thử lại…";setTimeout(connect,2000)}}
+
+function faceHtml(student){
+  const label=esc(student.name||student.person_id||"?");
+  if(student.face_url)return `<img class="avatar" src="${student.face_url}" alt="${label}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="avatar avatar-fallback" style="display:none">${label.slice(0,2)}</span>`;
+  return `<span class="avatar avatar-fallback">${label.slice(0,2)}</span>`;
+}
+
+function renderVideo(session){
+  if(!session.video_url){$("videoWrap").innerHTML='<div class="video-empty">Buổi này chưa có video tracking.</div>';currentVideo="";return;}
+  if(currentVideo!==session.video_url){
+    currentVideo=session.video_url;
+    $("videoWrap").innerHTML=`<video controls autoplay muted playsinline><source src="${session.video_url}" type="video/mp4">Trình duyệt không hỗ trợ video.</video>`;
+    const video=$("videoWrap").querySelector("video");
+    video.addEventListener("error",()=>{$("videoWrap").innerHTML='<div class="video-empty">Trình duyệt không thể phát video này. Hãy kiểm tra codec MP4.</div>'});
+  }
+}
+
+function behaviorChart(segments,duration){
+  const values={focus:4,head_down:3,phone:2,look_away:1};
+  const labels={4:"Tập trung",3:"Cúi đầu",2:"Dùng điện thoại",1:"Nhìn chỗ khác"};
+  const colors={focus:"var(--focus)",head_down:"var(--head_down)",phone:"var(--phone)",look_away:"var(--look_away)"};
+  const left=88,right=18,top=18,bottom=42,width=720,height=280;
+  const plotW=width-left-right,plotH=height-top-bottom;
+  const maxT=Math.max(duration,1);
+  const x=t=>left+plotW*t/maxT;
+  const y=v=>top+plotH*(4-v)/3;
+  const grid=[1,2,3,4].map(v=>`<line class="chart-axis" x1="${left}" y1="${y(v)}" x2="${width-right}" y2="${y(v)}"/><text class="chart-label" x="${left-8}" y="${y(v)+4}" text-anchor="end">${labels[v]}</text>`).join("");
+  const ticks=[0,.25,.5,.75,1].map(v=>`<line class="chart-axis" x1="${x(maxT*v)}" y1="${top}" x2="${x(maxT*v)}" y2="${height-bottom}"/><text class="chart-label" x="${x(maxT*v)}" y="${height-18}" text-anchor="middle">${mmss(maxT*v)}</text>`).join("");
+  const paths=[];
+  for(const segment of segments){
+    const v=values[segment.behavior];
+    if(!v)continue;
+    const start=x(segment.start),end=x(segment.end),py=y(v);
+    paths.push(`<line class="chart-line" x1="${start}" y1="${py}" x2="${end}" y2="${py}" stroke="${colors[segment.behavior]}"/><circle class="chart-dot" cx="${start}" cy="${py}" r="4" fill="${colors[segment.behavior]}"/><circle class="chart-dot" cx="${end}" cy="${py}" r="4" fill="${colors[segment.behavior]}"/>`);
+  }
+  return `<div class="chart-wrap"><svg class="behavior-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Biểu đồ hành vi theo thời gian">${grid}${ticks}${paths.join("")}</svg></div>`;
+}
+
+async function loadAttendance(){
+  if(!currentSessionId)return;
+  const d=await fetch(`/api/sessions/${currentSessionId}/attendance`).then(r=>r.json());
+  $("attendanceList").innerHTML=d.attendance.length
+    ?d.attendance.map(a=>`<span class="attendance-item">${esc(a.name||a.person_id)} · ${esc(a.checked_at.slice(11,16))}</span>`).join("")
+    :"Chưa có sinh viên điểm danh.";
+}
+
+function render(d){
+  currentSessionId=d.session.id;
+  $("status").textContent=`Buổi ${d.session.id}: ${d.session.name} · ${d.session.status==="running"?"đang chạy":"đã kết thúc"}`;
+  $("n").textContent=d.recognized;
+  $("dur").textContent=mmss(d.session.duration);
+  $("avg").textContent=pct(d.avg_focus);
+  renderVideo(d.session);
+  $("cls").innerHTML=bar(k=>d.behavior_seconds[k]);
+  $("legend").innerHTML=Object.keys(B).map(k=>`<span><i style="background:var(--${k})"></i>${B[k]}</span>`).join("");
+  $("rows").innerHTML=d.students.map(s=>{
+    const name=esc(s.name||("Chưa rõ ("+s.seat+")"));
+    return `<tr data-detail="${esc(s.detail_url)}">
+      <td><div class="student">${faceHtml(s)}<div><b>${name}</b><div class="hint">${esc(s.person_id||"Chưa nhận diện")}</div></div></div></td>
+      <td>${esc(s.seat)}</td>
+      <td class="${s.enough&&s.focus_pct!=null?"good":"warn"}">${s.enough&&s.focus_pct!=null?pct(s.focus_pct):"chưa đủ"}</td>
+      <td><div class="bar">${bar(k=>s[k+"_s"])}</div></td>
+      <td>${mmss(s.seen_s)} (${d.session.duration?Math.round(100*s.seen_s/d.session.duration):0}%)</td>
+    </tr>`;
+  }).join("");
+  $("rows").querySelectorAll("tr").forEach(row=>row.addEventListener("click",()=>openDetail(row.dataset.detail)));
+  const lack=d.students.filter(s=>!s.enough);
+  $("lack").innerHTML=lack.length?lack.map(s=>esc(s.name||s.seat)).join(", "):"Không có";
+  loadAttendance().catch(()=>{$("attendanceList").textContent="Không tải được dữ liệu điểm danh."});
+}
+
+async function openDetail(url){
+  $("detailDialog").showModal();
+  $("detailBody").innerHTML="Đang tải…";
+  try{
+    const d=await fetch(url).then(r=>{if(!r.ok)throw new Error("Không tải được dữ liệu");return r.json()});
+    const name=esc(d.student.name||d.student.person_id||"Chưa rõ");
+    const face=d.face_url?`<img src="${d.face_url}" alt="${name}" onerror="this.style.display='none'">`:"";
+    const details=Object.keys(B).map(k=>`<div class="detail-item"><span>${B[k]}</span><b>${d.behavior_counts[k]} lần · ${mmss(d.behavior_seconds[k])}</b></div>`).join("");
+    $("detailTitle").textContent=`Chi tiết ${name}`;
+    $("detailBody").innerHTML=`
+      <div class="profile">${face}<div><h3>${name}</h3><div class="hint">Ghế ${esc(d.student.seat)} · ${esc(d.student.person_id||"Chưa nhận diện")}</div></div></div>
+      <div class="metric-grid">
+        <div class="metric">Mức tập trung<strong class="${d.enough_data?"good":"warn"}">${pct(d.focus_pct)}</strong></div>
+        <div class="metric">Mất tập trung<strong class="bad">${d.distraction_count} lần</strong></div>
+        <div class="metric">Tổng mất tập trung<strong>${mmss(d.distraction_seconds)}</strong></div>
+      </div>
+      <h3>Tổng kết theo hành vi</h3>
+      <div class="detail-list">${details}</div>
+      <h3>Diễn biến hành vi theo thời gian</h3>
+      ${behaviorChart(d.segments,d.session.duration)}
+      <div class="formula">${esc(d.formula)}<br><b>${mmss(d.behavior_seconds.focus)} / ${mmss(d.seen_seconds)} × 100 = ${pct(d.focus_pct)}</b></div>
+      <p class="${d.enough_data?"good":"warn"}">${d.enough_data?"Đủ dữ liệu để đánh giá cuối buổi.":"Chưa đủ dữ liệu: cần quan sát ít nhất 50% thời lượng buổi."}</p>`;
+  }catch(e){
+    $("detailBody").innerHTML=`<p class="bad">${esc(e.message)}</p>`;
+  }
+}
+
+$("closeDialog").addEventListener("click",()=>$("detailDialog").close());
+$("detailDialog").addEventListener("click",e=>{if(e.target===$("detailDialog"))$("detailDialog").close()});
+document.querySelectorAll("[data-close]").forEach(button=>button.addEventListener("click",()=>$(button.dataset.close).close()));
+$("openRegister").addEventListener("click",()=>{$("registerResult").style.display="none";$("registerDialog").showModal()});
+$("openAttendance").addEventListener("click",()=>{$("attendanceSession").value=currentSessionId||"";$("attendanceResult").style.display="none";$("attendanceDialog").showModal()});
+
+$("registerForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  if(form.elements.images.files.length<2){$("registerResult").style.display="block";$("registerResult").textContent="Cần chọn ít nhất 2 ảnh.";return;}
+  $("registerResult").style.display="block";
+  $("registerResult").textContent="Đang đăng ký…";
+  try{
+    const r=await fetch("/api/students",{method:"POST",body:new FormData(form)});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||"Đăng ký thất bại");
+    $("registerResult").textContent=`Đã đăng ký ${d.name} (${d.person_id}) từ ${d.images_used} ảnh.`;
+    form.reset();
+  }catch(error){$("registerResult").textContent=error.message}
+});
+
+$("attendanceForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  $("attendanceResult").style.display="block";
+  $("attendanceResult").textContent="Đang xác nhận…";
+  try{
+    const r=await fetch("/api/attendance/door",{method:"POST",body:new FormData(form)});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||"Điểm danh thất bại");
+    $("attendanceResult").textContent=d.matched
+      ?`${d.name} (${d.person_id}) — ${d.already_present?"đã điểm danh trước đó":"đã điểm danh"} · độ tin cậy ${(d.confidence*100).toFixed(1)}%`
+      :d.message;
+    if(d.matched){await loadAttendance()}
+  }catch(error){$("attendanceResult").textContent=error.message}
+});
+
+function connect(){
+  const ws=new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen=()=>{$("status").textContent="Đã kết nối, chờ dữ liệu…"};
+  ws.onmessage=e=>render(JSON.parse(e.data));
+  ws.onclose=()=>{$("status").textContent="Mất kết nối, đang thử lại…";setTimeout(connect,2000)};
+}
 connect();
-</script></body></html>
+</script>
+</body>
+</html>
