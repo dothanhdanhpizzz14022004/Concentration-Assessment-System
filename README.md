@@ -1,6 +1,6 @@
 # Learner Concentration Assessment System
 
-A computer-vision-based system that analyzes learner behavior from classroom camera footage, recognizes enrolled faces, records attendance, and presents session analytics on a real-time dashboard.
+A computer-vision-based system that analyzes learner behavior from classroom video, recognizes enrolled faces, records attendance, and presents session analytics on a real-time dashboard.
 
 ## Features
 
@@ -17,56 +17,137 @@ A computer-vision-based system that analyzes learner behavior from classroom cam
 ## Tech Stack
 
 - Python 3.10+
-- Ultralytics YOLO, ByteTrack
-- OpenCV
-- InsightFace
-- FastAPI, Uvicorn, Pydantic
+- Ultralytics YOLO, ByteTrack, OpenCV, InsightFace
+- FastAPI, Uvicorn, Pydantic, SQLAlchemy, Alembic
 - SQLite
-- HTML, CSS, JavaScript
-- FFmpeg (H.264 video encoding)
+- React, TypeScript, Vite
+- FFmpeg for H.264 video encoding
 
 ## Project Structure
 
 ```text
 Master/
 ├── Backend/
-│   ├── server.py              # API, database, WebSocket, Face ID, attendance
+│   ├── server.py              # Compatible API entry point
+│   ├── manage_database.py     # Database backup, restore, and upgrades
+│   ├── alembic/               # SQLite migration history
+│   ├── app/
+│   │   ├── api/routers/       # REST API, dashboard, and WebSocket routes
+│   │   ├── core/              # Configuration, database, backup, and logging
+│   │   ├── models.py          # ORM models and data constraints
+│   │   ├── schemas/           # Request and response schemas
+│   │   └── services/          # Face ID, session, and evaluation logic
+│   ├── tests/                 # Backend regression and integration tests
 │   └── replay.py              # Replays processed observations to the backend
 ├── Frontend/
-│   └── dashboard.html         # Web dashboard
+│   ├── dashboard.html         # Legacy dashboard fallback
+│   ├── src/
+│   │   ├── components/        # KPI, charts, tables, and dialogs
+│   │   ├── hooks/             # WebSocket snapshots and attendance
+│   │   ├── pages/             # Dashboard page
+│   │   ├── services/          # REST API and WebSocket clients
+│   │   └── types/             # API data types
+│   ├── package.json
+│   └── vite.config.ts
 ├── Script/
-│   ├── run_video_tracking.py  # Behavior detection and tracking
-│   ├── seat_tracks.py         # Seat-position association
+│   ├── run_video_tracking.py  # Behavior detection, tracking, and video output
+│   ├── seat_tracks.py         # Associates detections with seats
 │   └── face_id.py             # Face enrollment and recognition
 ├── Models/                    # Fine-tuned behavior model
-├── Data/scan/                 # Face enrollment videos
-├── face_db/                   # Face embeddings and face crops
+├── Data/scan/                 # Source videos for face enrollment
+├── face_db/                   # Face gallery and generated crops
 ├── inference_out/             # Generated videos and CSV results
 ├── students.csv               # Student IDs and names
 └── focus.db                   # Runtime SQLite database
 ```
 
-The folder names above describe the expected layout. Adjust paths if your local checkout uses different directory names.
+The tree above describes the expected layout. Runtime data may be stored outside the repository by configuring the environment variables described below.
 
 ## Installation
 
-Open PowerShell in the project directory:
+Open PowerShell in the repository directory:
 
 ```powershell
 cd D:\DOANCHUYENNGANH\Master
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install fastapi uvicorn python-multipart opencv-python numpy insightface ultralytics torch pydantic
 ```
 
-Install FFmpeg and ensure its `bin` directory is added to your system `PATH`. Verify the installation:
+Create and activate a virtual environment:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+Install backend and AI dependencies:
+
+```powershell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+To run backend tests, install the development dependencies:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest Backend\tests -q
+```
+
+The frontend requires Node.js `^20.19.0` or `>=22.12.0` and npm. Install dependencies from the lockfile and run its tests/build:
+
+```powershell
+cd Frontend
+npm ci
+npm test
+npm run build
+cd ..
+```
+
+`npm run build` runs the TypeScript check before writing the production bundle to `Frontend\dist`.
+
+Install FFmpeg and add its `bin` directory to `PATH` if it is not already available. Verify it with:
 
 ```powershell
 ffmpeg -version
 ```
 
+## Database Setup and Safety
+
+Before the first backend start, create a verified backup and upgrade the configured database schema:
+
+```powershell
+python -m Backend.manage_database upgrade
+```
+
+The command creates and verifies a SQLite backup before upgrading an existing database. The backend refuses to start if the database has not been upgraded to the current Alembic revision.
+
+Create a backup manually:
+
+```powershell
+python -m Backend.manage_database backup
+```
+
+Restore a backup to a new path; restore does not overwrite an existing database:
+
+```powershell
+python -m Backend.manage_database restore --backup "D:\path\to\focus_backup.sqlite3" --destination "D:\path\to\focus-restored.db"
+```
+
+Set `CONCENTRATION_DATABASE` to the restored file before starting the backend. The default data location is under the repository root. You can override paths with `CONCENTRATION_ROOT`, `CONCENTRATION_DATABASE`, `CONCENTRATION_FACE_CROPS`, `CONCENTRATION_VIDEO_DIR`, `CONCENTRATION_GALLERY`, and `CONCENTRATION_STUDENTS_CSV`.
+
+For integration tests or database upgrades, use a copy of the database and test data. Do not run migrations against the only copy of real runtime data.
+
 ## Run the Dashboard
+
+### Production build served by the backend
+
+Build the React frontend before starting the backend:
+
+```powershell
+cd Frontend
+npm ci
+npm run build
+cd ..
+```
 
 Start the backend:
 
@@ -74,7 +155,18 @@ Start the backend:
 python Backend\server.py
 ```
 
-Then open `http://127.0.0.1:8000` in your browser. The backend creates `focus.db` and the required tables if they do not already exist.
+Open `http://127.0.0.1:8000` in a browser. The backend serves the React build at `/` and its assets under `/assets/`. If the React build is not present, it serves the legacy `Frontend\dashboard.html` fallback.
+
+### Vite development server
+
+Keep the backend running in Terminal 1. In Terminal 2, run:
+
+```powershell
+cd Frontend
+npm run dev
+```
+
+Open the URL printed by Vite (by default, `http://localhost:5173`). In development, Vite proxies `/api` and `/ws` to the backend. Set `VITE_API_PROXY_TARGET` to use a different backend origin. Set `VITE_API_BASE_URL` only when the frontend must call an API on a separate origin. Do not put credentials in `VITE_*` variables; their values are included in the frontend bundle.
 
 ## Process a Classroom Video
 
@@ -91,7 +183,7 @@ Common arguments:
 | `--fps` | Number of frames processed per second |
 | `--conf` | Detection confidence threshold |
 | `--imgsz` | Model input image size |
-| `--max-seconds` | Maximum processing duration; `0` processes the full video |
+| `--max-seconds` | Maximum duration to process; `0` processes the full video |
 | `--hd-seconds` | Minimum duration for confirming a head-down event |
 | `--hd-gap` | Allowed gap within a head-down event |
 | `--no-video` | Export CSV files without generating a video |
@@ -112,16 +204,16 @@ Outputs include `*_seats_summary.csv`, `*_seats_segments.csv`, and `*_seats.jpg`
 
 ## Face Enrollment and Recognition
 
-**Using the dashboard:**
+### Using the dashboard
 
 1. Open the dashboard and select **Face Enrollment**.
 2. Enter the student's ID and full name.
 3. Upload at least two clear face images taken from different angles or under different lighting.
 4. Submit the enrollment form.
 
-**Using enrollment videos:**
+### Using enrollment videos
 
-Place each student's video in `Data\scan\` and run:
+Place each learner's video in `Data\scan\` and run:
 
 ```powershell
 python Script\face_id.py --crops-only
@@ -139,7 +231,7 @@ The identity results are saved to `inference_out/ClassData_identity.csv`.
 
 ## Replay Results on the Dashboard
 
-With the backend running, open another terminal:
+With the backend running, open another terminal and run:
 
 ```powershell
 python Backend\replay.py --obs inference_out\ClassData_observations.csv --speed 10
@@ -151,8 +243,10 @@ python Backend\replay.py --obs inference_out\ClassData_observations.csv --speed 
 | `--speed 10` | Replay at 10 times the original speed |
 | `--name` | Class session name |
 | `--url` | Backend URL |
+| `--checkpoint` | Checkpoint path; by default it is stored next to the observations CSV |
+| `--resume` | Resume an interrupted replay from its checkpoint |
 
-The replay script automatically looks for the matching `ClassData_tracking.mp4` file.
+The checkpoint is updated after each packet. If the backend is temporarily unavailable, replay stops and preserves the checkpoint. Restart it with the same CSV and `--resume` to continue. Keep the observations and identity CSV files unchanged when resuming. The replay script looks for the matching `ClassData_tracking.mp4` and displays it on the dashboard.
 
 ## Entrance Attendance
 
@@ -209,31 +303,34 @@ Frames/
 __pycache__/
 ```
 
-Do not commit real face data or student videos without proper authorization and consent.
+Do not commit real face data or learner videos without proper authorization and consent.
 
 ## Limitations
 
 - Face recognition may be less accurate when faces are distant, turned, occluded, or poorly lit.
 - A `track_id` may change when a learner is occluded. Seat association and Face ID help reduce this issue.
-- The current dashboard is primarily designed for a single camera and classroom.
+- The dashboard is primarily designed for a single camera and classroom.
 - Concentration metrics reflect visible camera observations and do not fully represent a learner's psychological state.
 - The detection model should be evaluated on real-world footage from each classroom.
 
 ## Troubleshooting
 
-**Tracking video is not displayed**
+### Tracking video is not displayed
+
 - Check that `inference_out/<video_name>_tracking.mp4` exists.
 - Confirm that the video uses H.264 encoding.
 - Press `Ctrl + F5` to clear the browser cache.
 
-**Face recognition fails**
+### Face recognition fails
+
 - Use clear, well-lit images.
 - Avoid very small images or faces with the eyes, nose, or mouth obscured.
 - Provide at least two images from different angles.
 
-**Backend does not start**
+### Backend does not start
+
+Confirm that the database has been migrated with `python -m Backend.manage_database upgrade`, then check whether port 8000 is already in use:
 
 ```powershell
-python -m pip install fastapi uvicorn python-multipart opencv-python numpy insightface
 netstat -ano | findstr :8000
 ```
