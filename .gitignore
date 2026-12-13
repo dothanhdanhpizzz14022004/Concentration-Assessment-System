@@ -43,6 +43,17 @@ runs/
 # =========================
 Output/
 inference_out/
+inference_out_backup/
+
+# =========================
+# Runtime data and backups
+# =========================
+focus.db
+focus.db-*
+students.csv
+face_db/gallery.npz
+face_db/crops/
+backups/
 
 # =========================
 # Compressed files
@@ -56,3 +67,7 @@ inference_out/
 # =========================
 __pycache__/
 *.pyc
+
+# Frontend build and dependencies
+Frontend/node_modules/
+Frontend/dist/

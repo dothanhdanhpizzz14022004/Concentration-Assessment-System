@@ -22,7 +22,8 @@ Hệ thống sử dụng camera/video để phát hiện hành vi của người
 - InsightFace
 - FastAPI, Uvicorn, Pydantic
 - SQLite
-- HTML/CSS/JavaScript
+- React, TypeScript, Vite
+- HTML/CSS
 - FFmpeg để chuyển video sang H.264
 
 ## Cấu trúc thư mục
@@ -30,10 +31,27 @@ Hệ thống sử dụng camera/video để phát hiện hành vi của người
 ```text
 Master/
 ├── Backend/
-│   ├── server.py          # API, SQLite, WebSocket, Face ID, điểm danh
+│   ├── server.py          # Entry point tương thích
+│   ├── manage_database.py # Backup, restore và nâng cấp schema
+│   ├── alembic/           # Lịch sử migration SQLite
+│   ├── app/
+│   │   ├── api/routers/   # REST API, dashboard và WebSocket
+│   │   ├── core/          # Cấu hình, SQLAlchemy, backup và logging
+│   │   ├── models.py      # ORM models và ràng buộc dữ liệu
+│   │   ├── schemas/       # Request models
+│   │   └── services/      # Face ID, session và evaluation
+│   ├── tests/             # Backend regression tests
 │   └── replay.py          # Gửi kết quả video vào backend
 ├── Frontend/
-│   └── dashboard.html     # Giao diện dashboard
+│   ├── dashboard.html     # Dashboard HTML cũ, giữ làm fallback
+│   ├── src/
+│   │   ├── components/    # KPI, biểu đồ, bảng và các dialog
+│   │   ├── hooks/         # Snapshot WebSocket và attendance
+│   │   ├── pages/         # Dashboard
+│   │   ├── services/      # REST API và WebSocket
+│   │   └── types/         # Kiểu dữ liệu API
+│   ├── package.json
+│   └── vite.config.ts
 ├── Script/
 │   ├── run_video_tracking.py  # Detection + tracking + video output
 │   ├── seat_tracks.py         # Gán detection theo ghế
@@ -69,8 +87,27 @@ Cài thư viện:
 
 ```powershell
 python -m pip install --upgrade pip
-python -m pip install fastapi uvicorn python-multipart opencv-python numpy insightface ultralytics torch pydantic
+python -m pip install -r requirements.txt
 ```
+
+Để chạy backend tests:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest Backend\tests -q
+```
+
+Frontend cần Node.js `^20.19.0` hoặc `>=22.12.0` và npm. Cài dependencies từ lockfile:
+
+```powershell
+cd Frontend
+npm ci
+npm test
+npm run build
+cd ..
+```
+
+`npm run build` cũng chạy TypeScript type-check trước khi tạo `Frontend\dist`.
 
 Kiểm tra FFmpeg:
 
@@ -82,19 +119,70 @@ Nếu chưa có FFmpeg, cài đặt FFmpeg và thêm thư mục `bin` vào biế
 
 ## Chạy dashboard
 
-Terminal 1:
+### Chạy production build qua backend
+
+Tạo frontend build trước khi khởi động backend:
+
+```powershell
+cd Frontend
+npm ci
+npm run build
+cd ..
+```
+
+Terminal backend:
 
 ```powershell
 python Backend\server.py
 ```
 
-Mở trình duyệt:
+Backend phục vụ build React tại `/` và các asset trong `/assets/`. Nếu chưa có build,
+backend vẫn phục vụ `Frontend\dashboard.html` cũ. Sau khi xác nhận build React hoạt động,
+có thể giữ file fallback để rollback dễ dàng.
+
+Mở trình duyệt tại:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-Backend tạo `focus.db` và các bảng dữ liệu nếu chưa tồn tại.
+### Chạy Vite dev server
+
+Giữ backend đang chạy ở Terminal 1, rồi chạy ở Terminal 2:
+
+```powershell
+cd Frontend
+npm run dev
+```
+
+Mở URL được Vite hiển thị (mặc định `http://localhost:5173`). Trong dev, Vite proxy chuyển
+`/api` và `/ws` đến backend. Có thể đặt `VITE_API_PROXY_TARGET` thành origin backend khác;
+`VITE_API_BASE_URL` chỉ cần đặt khi frontend gọi backend ở origin riêng. Không đặt credentials
+trong biến `VITE_*` vì các giá trị này được đóng gói vào frontend.
+
+Trước lần chạy đầu tiên, tạo schema và nâng cấp cơ sở dữ liệu bằng lệnh:
+
+```powershell
+python -m Backend.manage_database upgrade
+```
+
+Lệnh này tự tạo bản sao lưu SQLite đã kiểm tra trước khi nâng cấp cơ sở dữ liệu hiện có.
+Backend từ chối khởi động nếu revision chưa được nâng cấp. Để tạo bản sao lưu thủ công:
+
+```powershell
+python -m Backend.manage_database backup
+```
+
+Khôi phục luôn ghi ra một đường dẫn mới, không ghi đè cơ sở dữ liệu hiện có:
+
+```powershell
+python -m Backend.manage_database restore --backup "D:\path\to\focus_backup.sqlite3" --destination "D:\path\to\focus-restored.db"
+```
+
+Sau đó đặt `CONCENTRATION_DATABASE` trỏ tới file đã khôi phục trước khi chạy backend.
+Đường dẫn dữ liệu mặc định nằm trong thư mục repository; có thể ghi đè bằng biến môi trường
+`CONCENTRATION_ROOT`, `CONCENTRATION_DATABASE`, `CONCENTRATION_FACE_CROPS`,
+`CONCENTRATION_VIDEO_DIR`, `CONCENTRATION_GALLERY` và `CONCENTRATION_STUDENTS_CSV`.
 
 ## Xử lý video
 
@@ -177,9 +265,14 @@ Tham số:
 --speed 10   Replay nhanh gấp 10 lần
 --name       Tên buổi học
 --url        URL backend
+--checkpoint Đường dẫn checkpoint (mặc định nằm cạnh CSV quan sát)
+--resume     Tiếp tục phiên bị gián đoạn từ checkpoint
 ```
 
-`replay.py` tự tìm video `ClassData_tracking.mp4` tương ứng và hiển thị trên dashboard.
+Checkpoint được cập nhật sau mỗi packet. Nếu backend tạm thời không khả dụng, lệnh sẽ
+dừng và giữ checkpoint; khởi chạy lại với cùng CSV bằng `--resume` để tiếp tục an toàn.
+CSV quan sát và identity phải giữ nguyên. `replay.py` tự tìm video
+`ClassData_tracking.mp4` tương ứng và hiển thị trên dashboard.
 
 ## Điểm danh qua cửa
 
